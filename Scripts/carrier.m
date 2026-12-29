@@ -6,7 +6,7 @@ sps = 16;
 fs = Rs * sps;
 beta = 0.35;  
 span = 6;
-fc = 500;                                
+fc = 4000;                                
 
 bits = randi([0 1], 1, 20);
 symbols = bpskmap(bits);
@@ -21,8 +21,8 @@ figure;
 plot(t*1e3, passband_signal); 
 hold on; 
 grid on;
-plot(t*1e3,  sqrt(2)*x, '--', 'LineWidth', 1.2);   % upper envelope
-plot(t*1e3, -sqrt(2)*x, '--', 'LineWidth', 1.2);   % lower envelope
+plot(t*1e3,  sqrt(2)*x, '--', 'LineWidth', 1.2);   
+plot(t*1e3, -sqrt(2)*x, '--', 'LineWidth', 1.2);   
 xlim([3 10]);
 xlabel('Time (ms)'); ylabel('Amplitude');
 title('BPSK on a 4 kHz carrier');
@@ -39,11 +39,11 @@ fprintf('Energy per symbol, baseband:     %.3f\n', sum(xl.^2)  / Nlong);
 fprintf('Energy per symbol, with sqrt(2): %.3f\n', sum(passband_signal2.^2) / Nlong);
 fprintf('Energy per symbol, plain cos:    %.3f\n', sum(passband_signal2plain.^2) / Nlong);
 
-[Pb, f] = pwelch(xl,  hamming(1024), 512, 1024, fs, 'centered');
-[Pp, ~] = pwelch(passband_signal2, hamming(1024), 512, 1024, fs, 'centered');
+[Pbaseband, f] = pwelch(xl,  hamming(1024), 512, 1024, fs, 'centered');
+[Ppassband, ~] = pwelch(passband_signal2, hamming(1024), 512, 1024, fs, 'centered');
 
 figure;
-plot(f, 10*log10(Pb/max(Pb)), f, 10*log10(Pp/max(Pp)), 'LineWidth', 1.2); 
+plot(f, 10*log10(Pbaseband/max(Pbaseband)), f, 10*log10(Ppassband/max(Ppassband)), 'LineWidth', 1.2); 
 grid on;
 ylim([-70 3]); xline([-fc fc], '--k');
 xlabel('Frequency (Hz)'); ylabel('Power (dB, relative to peak)');
