@@ -1,14 +1,18 @@
 # BPSK Communication Link Simulation (MATLAB)
 
-Building a BPSK digital radio link built from scratch in MATLAB and checking each result checked against theory. Currently a work in progress.
+A complete BPSK digital radio link built from scratch in MATLAB: transmitter, noisy channel, and receiver, with the measured bit-error rate against theory.
 
-## What is does so far (12/16/26)
+## How it works
 
-**Bits to symbols:** Random bits are mapped to BPSK symbols: 0 becomes -1 and 1 becomes +1.  Opposite values keeps the symbols as far apart as possible for the energy spent, and the receiver can decide with a threshold at 0.
+**Bits to symbols:** Random bits are mapped to BPSK symbols: 0 becomes -1 and 1 becomes +1. Opposite values keep the symbols as far apart as possible allowing the receiver to decide with a threshold at 0, regardless of the received signal strength.
 
-**Pulse shaping:** Each symbol is turned into a smooth root-raised-cosine (RRC) pulse instead of a rectangle. Due to rectangular pulses having sharp edges, it spread power into neighboring channels. The RRC pulse keeps the signal inside a defined band.
+**Pulse shaping:** Each symbol is shaped into a smooth root raised cosine (RRC) pulse instead of a rectangle. Rectangular pulses have sharp edges that spread power into nearby channels while the RRC pulse keeps the signal inside a 675 Hz band (with a roll of factor of 0.35).
 
-**Matched filtering:** The receiver applies the same RRC filter allowing the two filters to form a raised cosine, which is zero at every other symbol's sampling time and allowing neighboring symbols to not interfere.
+**Carrier modulation:** The shaped signal is multiplied by a 4 kHz carrier (scaled by √2 to keep our energy per bit at 1). Every symbol change flips the carrier by 180°, and the signal occupies about 1,350 Hz around the carrier.
+
+**Noise:** Additive white Gaussian noise is added at a chosen Eb/N0. At 6 dB, each individual sample carries more noise than signal (about -3 dB per-sample SNR).
+
+**Receiver:** The receiver multiplies by the carrier to return to baseband, applies the matched RRC filter, samples once per symbol, and finally decides each bit by sign. The matched filter does three jobs: it removes out-of-band noise, cancels intersymbol interference (the two RRC filters together form a raised cosine), and combines 16 samples per symbol for about 12 dB of gain.
 
 ## Parameters
 
@@ -19,8 +23,11 @@ Building a BPSK digital radio link built from scratch in MATLAB and checking eac
 | Sample rate | 16,000 samples/s |
 | Roll-off factor (beta) | 0.35 |
 | Filter span | 6 symbols (97 taps) |
+| Carrier frequency | 4 kHz |
 
 ## Results
+
+### Pulse shaping and matched filtering
 
 | Measurement | Result |
 |---|---|
@@ -29,14 +36,15 @@ Building a BPSK digital radio link built from scratch in MATLAB and checking eac
 | Worst symbol error, transmitter only | 0.259 |
 | Worst symbol error, after matched filter | 0.0086 |
 
-RRC pulse shaping cut out-of-band power by about 340x. The matched filter cut interference between symbols by about 30x.
+### Bit-error rate vs. theory
 
-I also compared the roll-off factors and found that a smaller beta ends up using less bandwidth but needs a longer filter to keep interference low.
+| Eb/N0 (dB) | Simulated BER | Theory | Ratio |
+|---|---|---|---|
+| 0 | 0.0780 | 0.0787 | 0.99 |
+| 2 | 0.0378 | 0.0375 | 1.01 |
+| 4 | 0.0126 | 0.0125 | 1.01 |
+| 6 | 0.00238 | 0.00239 | 1.00 |
+| 7 | 0.000764 | 0.000773 | 0.99 |
+| 8 | 0.000162 | 0.000191 | 0.85 |
 
-## Files
-
-| File | What it does |
-|---|---|
-| `bpskmap.m` | Maps bits to +1/-1 symbols |
-| `pulseshape.m` | Upsamples symbols and applies the pulse-shaping filter |
-| `RRCshape.m` | Runs the transmitter, matched filter check, and spectrum comparison |
+Monte Carlo simulation with 500,000 bits per point. Simulated BER matched the theoretical Q(√(2Eb/N0))
